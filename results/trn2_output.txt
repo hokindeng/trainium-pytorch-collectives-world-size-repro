@@ -1,0 +1,19 @@
+$ torchrun --nproc_per_node=4 run.py
+world size 4: all_reduce 10.0 (expected 10.0), all_gather with backward ok
+RESULT: works
+
+$ torchrun --nproc_per_node=12 run.py
+ERROR   NRT:nrt_load_collectives   Unsupported topology. Supported number of Logical NeuronCores is 1, 2, 4, 8, 16 or a multiple of 32.  For other configurations, such as multiples of 2, consider using inf2 instances
+
+$ torchrun --nproc_per_node=1 run.py
+[rank0]:     gathered.sum().backward()
+[rank0]: RuntimeError: unsupported world size 1, supported sizes: 2, 4, 8, 16, or multiples of 32
+
+$ NEURON_RT_VISIBLE_CORES=4-7,20-23 torchrun --nproc_per_node=8 run.py
+RuntimeError: local_rank 2 exceeds available visible cores (2)
+RuntimeError: local_rank 3 exceeds available visible cores (2)
+RuntimeError: local_rank 4 exceeds available visible cores (2)
+
+$ NEURON_RT_VISIBLE_CORES=4,5,6,7,20,21,22,23 torchrun --nproc_per_node=8 run.py
+world size 8: all_reduce 36.0 (expected 36.0), all_gather with backward ok
+RESULT: works
